@@ -61,7 +61,7 @@ cmd_mounts() {
 cmd_mount() {
     have_udisks || return 2
     local dev fs="${2:-}"
-    dev=$(dev_path "$1") || { echo "Usage: $PROG mount DEV [FS]" >&2; return 1; }
+    dev=$(dev_path "${1:-}") || { echo "Usage: $PROG mount DEV [FS]" >&2; return 1; }
     local args=(mount -b "$dev")
     [[ -n "$fs" ]] && args+=(--options "fstype=$fs")
     "$UDISKS" "${args[@]}" && echo "mounted: $dev"
@@ -69,31 +69,31 @@ cmd_mount() {
 
 cmd_umount() {
     have_udisks || return 2
-    local dev; dev=$(dev_path "$1") || { echo "Usage: $PROG umount DEV" >&2; return 1; }
+    local dev; dev=$(dev_path "${1:-}") || { echo "Usage: $PROG umount DEV" >&2; return 1; }
     "$UDISKS" unmount -b "$dev" && echo "unmounted: $dev"
 }
 
 cmd_unlock() {
     have_udisks || return 2
-    local dev; dev=$(dev_path "$1") || { echo "Usage: $PROG unlock DEV" >&2; return 1; }
+    local dev; dev=$(dev_path "${1:-}") || { echo "Usage: $PROG unlock DEV" >&2; return 1; }
     "$UDISKS" unlock -b "$dev" && echo "unlocked: $dev"
 }
 
 cmd_lock() {
     have_udisks || return 2
-    local dev; dev=$(dev_path "$1") || { echo "Usage: $PROG lock DEV" >&2; return 1; }
+    local dev; dev=$(dev_path "${1:-}") || { echo "Usage: $PROG lock DEV" >&2; return 1; }
     "$UDISKS" lock -b "$dev" && echo "locked: $dev"
 }
 
 cmd_eject() {
     have_udisks || return 2
-    local dev; dev=$(dev_path "$1") || { echo "Usage: $PROG eject DEV" >&2; return 1; }
+    local dev; dev=$(dev_path "${1:-}") || { echo "Usage: $PROG eject DEV" >&2; return 1; }
     "$UDISKS" power-off -b "$dev" 2>/dev/null || "$UDISKS" eject -b "$dev" && echo "ejected: $dev"
 }
 
 cmd_poweroff() {
     have_udisks || return 2
-    local dev; dev=$(dev_path "$1") || { echo "Usage: $PROG poweroff DEV" >&2; return 1; }
+    local dev; dev=$(dev_path "${1:-}") || { echo "Usage: $PROG poweroff DEV" >&2; return 1; }
     "$UDISKS" power-off -b "$dev" && echo "powered off: $dev"
 }
 
