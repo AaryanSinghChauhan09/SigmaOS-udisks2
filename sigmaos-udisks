@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# sigmaos-udisks — udisks2 disk/device manager for SigmaOS.
+# Mount/umount/unlock/eject/power-off block devices via udisksctl(1).
+# Complements sigmaos-fs (mount inspector) with device-level ops.
+# Inspired by udisksctl(1), GNOME Disks, and KDE Partition Manager.
+#
+# Commands:
+#   sigmaos-udisks list             List block devices (udisksctl status)
+#   sigmaos-udisks mounts           Mounted filesystems
+#   sigmaos-udisks mount DEV [FS]   Mount device (default fs auto)
+#   sigmaos-udisks umount DEV       Unmount device
+#   sigmaos-udisks unlock DEV       Unlock encrypted device (LUKS)
+#   sigmaos-udisks lock DEV         Lock encrypted device
+#   sigmaos-udisks eject DEV        Eject optical/removable media
+#   sigmaos-udisks poweroff DEV     Power down device
+#   -h, --help                      Show this help
+#
+# Exit code: 0 ok, 1 usage, 2 udisksctl missing.
+
+set -u
+PROG="sigmaos-udisks"
+UDISKS="${SIGMAOS_UDISKSCTL:-udisksctl}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG <command> [args]
+
+  list              List block devices
+  mounts            Mounted filesystems
+  mount DEV [FS]    Mount /dev/DEV (FS optional, auto-detect)
+  umount DEV        Unmount /dev/DEV
+  unlock DEV        Unlock LUKS device
+  lock DEV          Lock LUKS device
+  eject DEV         Eject optical/removable
+  poweroff DEV      Power down device
+  -h, --help        Show this help
+EOF
+}
+
+have_udisks() {
+    command -v "$UDISKS" >/dev/null 2>&1 || {
+        echo "$PROG: udisksctl not installed (sudo pacman -S udisks)" >&2; return 2; }
+}
+
+dev_path() {
+    local d="${1:-}"
+    [[ -z "$d" ]] && return 1
+    [[ "$d" == /dev/* ]] && echo "$d" || echo "/dev/$d"
+}
+
+cmd_list() {
+    have_udisks || return 2
+    "$UDISKS" status 2>/dev/null | grep -A4 -E '(/dev/|MODEL|SIZE)' | head -60
+}
+
+cmd_mounts() {
+    have_udisks || return 2
+    findmnt -rn -o SOURCE,TARGET,FSTYPE,OPTIONS 2>/dev/null | grep -vE 'snap|tmpfs|devpts|sysfs|cgroup|proc|securityfs|debugfs|tracefs|configfs|fusectl|pstore|efivarfs|binfmt|mqueue|hugetlbfs|autofs|bpf|nsfs|ramfs|overlay' | head -20
+}
+
+cmd_mount() {
+    have_udisks || return 2
+    local dev fs="${2:-}"
+    dev=$(dev_path "$1") || { echo "Usage: $PROG mount DEV [FS]" >&2; return 1; }
+    local args=(mount -b "$dev")
+    [[ -n "$fs" ]] && args+=(--options "fstype=$fs")
+    "$UDISKS" "${args[@]}" && echo "mounted: $dev"
+}
+
+cmd_umount() {
+    have_udisks || return 2
+    local dev; dev=$(dev_path "$1") || { echo "Usage: $PROG umount DEV" >&2; return 1; }
+    "$UDISKS" unmount -b "$dev" && echo "unmounted: $dev"
+}
+
+cmd_unlock() {
+    have_udisks || return 2
+    local dev; dev=$(dev_path "$1") || { echo "Usage: $PROG unlock DEV" >&2; return 1; }
+    "$UDISKS" unlock -b "$dev" && echo "unlocked: $dev"
+}
+
+cmd_lock() {
+    have_udisks || return 2
+    local dev; dev=$(dev_path "$1") || { echo "Usage: $PROG lock DEV" >&2; return 1; }
+    "$UDISKS" lock -b "$dev" && echo "locked: $dev"
+}
+
+cmd_eject() {
+    have_udisks || return 2
+    local dev; dev=$(dev_path "$1") || { echo "Usage: $PROG eject DEV" >&2; return 1; }
+    "$UDISKS" power-off -b "$dev" 2>/dev/null || "$UDISKS" eject -b "$dev" && echo "ejected: $dev"
+}
+
+cmd_poweroff() {
+    have_udisks || return 2
+    local dev; dev=$(dev_path "$1") || { echo "Usage: $PROG poweroff DEV" >&2; return 1; }
+    "$UDISKS" power-off -b "$dev" && echo "powered off: $dev"
+}
+
+case "${1:-list}" in
+    list)     cmd_list ;;
+    mounts)   cmd_mounts ;;
+    mount)    shift; cmd_mount "$@" ;;
+    umount)   shift; cmd_umount "$@" ;;
+    unlock)   shift; cmd_unlock "$@" ;;
+    lock)     shift; cmd_lock "$@" ;;
+    eject)    shift; cmd_eject "$@" ;;
+    poweroff) shift; cmd_poweroff "$@" ;;
+    -h|--help|help) usage; exit 0 ;;
+    "")       cmd_list ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
