@@ -1,6 +1,6 @@
 ---
 name: sigmaos-udisks2-maintenance
-description: Maintain SigmaOS-udisks2 (sigmaos): udisks2 device manager — mount/umount/unlock/eject via udisksctl.
+description: "Maintain SigmaOS-udisks2 (sigmaos): udisks2 device manager — mount/umount/unlock/eject via udisksctl."
 ---
 
 # SigmaOS-udisks2 Maintenance & Parity Skill
