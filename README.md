@@ -2,7 +2,7 @@
 
 - **Description:** udisks2 device manager — mount/umount/unlock/eject via udisksctl.
 - **Kind:** system_tool
-- **Language:** Shell · **Maturity:** Stable
+- **Language:** shell · **Maturity:** Stable
 - **Implementation:** shell tool(s): `sigmaos-udisks`
 - **Tests:** `tests/` present
 - **Provides:** `storage`
