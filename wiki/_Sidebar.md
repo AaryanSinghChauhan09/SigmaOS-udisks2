@@ -1,6 +1,7 @@
 ## SigmaOS-udisks2
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-udisks2 — Development Plan
 - [udisks2_Wiki](udisks2_Wiki.md) — SigmaOS-udisks2 Component Wiki
 
 ## Fleet
